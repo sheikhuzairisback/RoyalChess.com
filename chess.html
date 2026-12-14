@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Chess 3D</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #263b38, #101918 65%, #080d0d);
+    color: #f5e9cf;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 17px 24px;
+    border-bottom: 1px solid #92743c;
+}
+
+.logo {
+    color: #e5bd70;
+    font-size: 23px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+button {
+    cursor: pointer;
+}
+
+.settings-btn {
+    background: #c49a50;
+    color: #17130c;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.settings-btn:hover {
+    background: #e3bd77;
+}
+
+main {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 30px;
+    padding: 30px 15px;
+}
+
+.game-area {
+    width: min(90vw, 590px);
+}
+
+.status {
+    text-align: center;
+    font-size: 18px;
+    margin-bottom: 18px;
+    color: #f1d79f;
+    min-height: 24px;
+}
+
+.board-frame {
+    padding: 12px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #b98b46, #4c3217);
+    box-shadow: 0 15px 30px #0009, inset 0 2px 5px #fff5;
+    perspective: 1000px;
+}
+
+.board {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    transform: rotateX(5deg);
+    transform-style: preserve-3d;
+    box-shadow: 0 18px 25px #0008;
+}
+
+.square {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+    min-height: 0;
+}
+
+.light {
+    background: #e9d3ad;
+}
+
+.dark {
+    background: #886344;
+}
+
+.square.selected {
+    background: #d4bd46;
+}
+
+.square.target::after {
+    content: "";
+    width: 25%;
+    height: 25%;
+    border-radius: 50%;
+    background: #245d38b5;
+    position: absolute;
+}
+
+.square.capture-target::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 5px solid #245d38b5;
+    border-radius: 50%;
+}
+
+.piece {
+    font-family: "Segoe UI Symbol", "DejaVu Sans", serif;
+    font-size: clamp(27px, 7vw, 57px);
+    line-height: 1;
+    position: relative;
+    z-index: 2;
+    transform: translateY(-3px);
+    text-shadow: 0 3px 0 #0005, 0 6px 5px #0007;
+    pointer-events: none;
+}
+
+.white-piece {
+    color: #fffdf2;
+    -webkit-text-stroke: 1px #29231b;
+}
+
+.black-piece {
+    color: #171717;
+    -webkit-text-stroke: 1px #d8c8a9;
+}
+
+.coordinates {
+    position: absolute;
+    font-size: 10px;
+    font-weight: bold;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.rank {
+    top: 3px;
+    left: 4px;
+    color: #29231b;
+}
+
+.file {
+    bottom: 2px;
+    right: 4px;
+    color: #29231b;
+}
+
+.elo-display {
+    text-align: center;
+    font-size: 21px;
+    font-weight: bold;
+    color: #e6bd70;
+    margin-top: 20px;
+    letter-spacing: 1px;
+}
+
+.player-info {
+    text-align: center;
+    margin-top: 10px;
+    color: #c9c0ae;
+}
+
+.side-panel {
+    width: 220px;
+    padding: 20px;
+    border: 1px solid #80683e;
+    border-radius: 12px;
+    background: #182522;
+}
+
+.side-panel h3 {
+    color: #e5bd70;
+    margin-top: 0;
+}
+
+.side-panel button {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.action-btn {
+    padding: 10px;
+    border: 1px solid #a78a55;
+    border-radius: 7px;
+    background: #293a34;
+    color: #f5e9cf;
+    font-size: 14px;
+}
+
+.action-btn:hover {
+    background: #40564a;
+}
+
+.settings-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000b;
+    z-index: 10;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.settings-box {
+    width: min(420px, 95vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #172521;
+    border: 1px solid #b58b4a;
+    border-radius: 15px;
+    padding: 22px;
+    box-shadow: 0 15px 50px #000b;
+}
+
+.settings-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.settings-heading h2 {
+    color: #e5bd70;
+    margin: 0;
+}
+
+.close-btn {
+    border: none;
+    background: transparent;
+    color: white;
+    font-size: 25px;
+}
+
+.setting {
+    margin-bottom: 18px;
+}
+
+.setting label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #e4d3b2;
+}
+
+.setting select {
+    width: 100%;
+    padding: 10px;
+    background: #293a34;
+    color: white;
+    border: 1px solid #92743c;
+    border-radius: 6px;
+}
+
+.setting select:disabled {
+    opacity: 0.5;
+}
+
+.setting input[type="range"] {
+    width: 100%;
+    accent-color: #d6ad61;
+}
+
+.setting-value {
+    color: #e5bd70;
+    font-weight: bold;
+}
+
+.settings-action {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 7px;
+    background: #c49a50;
+    color: #17130c;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.settings-action:hover {
+    background: #e3bd77;
+}
+
+.promotion-box {
+    display: none;
+    margin-top: 15px;
+    text-align: center;
+}
+
+.promotion-box button {
+    padding: 8px 12px;
+    margin: 4px;
+    border-radius: 6px;
+    border: 1px solid #b58b4a;
+    background: #293a34;
+    color: white;
+}
+
+@media(max-width: 850px) {
+    main {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .side-panel {
+        width: min(90vw, 590px);
+    }
+}
+
+.game:fullscreen {
+    overflow: auto;
+    background: #101918;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+}
+
+.game:fullscreen .game-area {
+    width: min(75vh, 650px);
+}
+
+.game:fullscreen .board-frame {
+    padding: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">♛ ROYAL CHESS 3D</div>
+    <button class="settings-btn" onclick="openSettings()">⚙ Settings</button>
+</header>
+
+<main class="game" id="gameScreen">
+
+    <section class="game-area">
+
+        <div class="status" id="status">White to move</div>
+
+        <div class="board-frame">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="elo-display" id="eloDisplay">ELO: 2000</div>
+
+        <div class="player-info" id="playerInfo">
+            White vs Black
+        </div>
+
+        <div class="promotion-box" id="promotionBox">
+            <p>Choose your promotion piece:</p>
+            <div id="promotionChoices"></div>
+        </div>
+
+    </section>
+
+    <aside class="side-panel">
+        <h3>♟ Game Information</h3>
+        <p id="turnInfo">White's turn</p>
+        <p id="thinkingInfo">Ready to play</p>
+        <button class="action-btn" onclick="undoMove()">↶ Undo Move</button>
+        <button class="action-btn" onclick="openSettings()">⚙ Settings</button>
+    </aside>
+
+</main>
+
+<div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-box">
+
+        <div class="settings-heading">
+            <h2>⚙ Game Settings</h2>
+            <button class="close-btn" onclick="closeSettings()">×</button>
+        </div>
+
+        <div class="setting">
+            <label>Game Mode</label>
+            <select id="gameMode">
+                <option value="bot">Play Against Computer</option>
+                <option value="two">Two Players</option>
+            </select>
+        </div>
+
+        <div class="setting">
+            <label>Bot Difficulty</label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </div>
+
+        <div class="setting">
+            <label>Your Side</label>
+            <select id="playerSide">
+                <option value="w">White</option>
+                <option value="b">Black</option>
+            </select>
+        </div>
+
+        <div class="setting">
+            <label>
+                Bot ELO:
+                <span class="setting-value" id="eloValue">2000</span>
+            </label>
+
+            <input type="range" id="eloSlider"
+                min="600" max="2000" step="100" value="2000">
+
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#bdb29e">
+                <span>600</span>
+                <span>1300</span>
+                <span>2000</span>
+            </div>
+        </div>
+
+        <div class="setting">
+            <label>Sound Effects</label>
+            <select id="soundSetting">
+                <option value="on">Enabled</option>
+                <option value="off">Disabled</option>
+            </select>
+        </div>
+
+        <button class="settings-action" onclick="testSound()">
+            🔊 Test Wooden Chess Sound
+        </button>
+
+        <button class="settings-action" onclick="toggleFullscreen()">
+            ⛶ Fullscreen
+        </button>
+
+        <button class="settings-action" onclick="restartGame()">
+            ↻ Restart Game
+        </button>
+
+        <button class="settings-action" onclick="applySettings()">
+            Save Settings
+        </button>
+
+    </div>
+</div>
+
+<script>
+"use strict";
+
+/* ================= GAME SETUP ================= */
+
+const game = new Chess();
+
+const pieces = {
+    w: {
+        k: "♔", q: "♕", r: "♖",
+        b: "♗", n: "♘", p: "♙"
+    },
+    b: {
+        k: "♚", q: "♛", r: "♜",
+        b: "♝", n: "♞", p: "♟"
+    }
+};
+
+let selectedSquare = null;
+let legalMoves = [];
+
+let gameMode = "bot";
+let playerSide = "w";
+let difficulty = "hard";
+let botElo = 2000;
+let soundEnabled = true;
+
+let botThinking = false;
+let botTimer = null;
+let pendingPromotion = null;
+
+let audioContext = null;
+let terminalSoundPlayed = false;
+
+/* ================= SETTINGS ================= */
+
+function openSettings() {
+    document.getElementById("settingsOverlay").style.display = "flex";
+}
+
+function closeSettings() {
+    document.getElementById("settingsOverlay").style.display = "none";
+}
+
+function updateSettingControls() {
+    const isBot =
+        document.getElementById("gameMode").value === "bot";
+
+    document.getElementById("difficulty").disabled = !isBot;
+    document.getElementById("playerSide").disabled = !isBot;
+}
+
+document.getElementById("gameMode").addEventListener(
+    "change",
+    updateSettingControls
+);
+
+document.getElementById("eloSlider").addEventListener("input", function() {
+    document.getElementById("eloValue").textContent = this.value;
+});
+
+function applySettings() {
+    gameMode = document.getElementById("gameMode").value;
+    difficulty = document.getElementById("difficulty").value;
+    playerSide = document.getElementById("playerSide").value;
+    soundEnabled =
+        document.getElementById("soundSetting").value === "on";
+
+    botElo = Number(document.getElementById("eloSlider").value);
+
+    restartGame();
+    closeSettings();
+}
+
+function toggleFullscreen() {
+    const screen = document.getElementById("gameScreen");
+
+    if (!document.fullscreenElement) {
+        screen.requestFullscreen?.().catch(error => {
+            console.log("Fullscreen unavailable:", error);
+        });
+    } else {
+        document.exitFullscreen?.();
+    }
+}
+
+/* ================= WOODEN CHESS SOUND ================= */
+
+/*
+   Sound is generated directly in the browser.
+   No external sound files are needed.
+*/
+
+function ensureAudio() {
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return null;
+
+    if (!audioContext) {
+        audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    return audioContext;
+}
+
+function woodenTap(when, volume, pitch, duration) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    // Short filtered noise creates the wooden contact sound.
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+        const fade = Math.pow(1 - i / bufferSize, 3);
+        data[i] = (Math.random() * 2 - 1) * fade;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(pitch * 3, when);
+    filter.frequency.exponentialRampToValueAtTime(
+        Math.max(100, pitch),
+        when + duration
+    );
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, when);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        when + duration
+    );
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start(when);
+    noise.stop(when + duration);
+
+    // A quiet resonant body gives the tap a wooden character.
+    const oscillator = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(pitch, when);
+
+    bodyGain.gain.setValueAtTime(volume * 0.45, when);
+    bodyGain.gain.exponentialRampToValueAtTime(
+        0.001,
+        when + duration * 1.4
+    );
+
+    oscillator.connect(bodyGain);
+    bodyGain.connect(ctx.destination);
+
+    oscillator.start(when);
+    oscillator.stop(when + duration * 1.4);
+}
+
+function playSound(type) {
+    if (!soundEnabled) return;
+
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    if (type === "move") {
+        // Double wooden tuk-tuk.
+        woodenTap(now, 0.18, 420, 0.055);
+        woodenTap(now + 0.095, 0.13, 350, 0.065);
+
+    } else if (type === "capture") {
+        // Deeper, heavier wooden knock.
+        woodenTap(now, 0.27, 220, 0.12);
+        woodenTap(now + 0.11, 0.17, 180, 0.10);
+
+    } else if (type === "check") {
+        // A sharp warning tone.
+        woodenTap(now, 0.20, 620, 0.08);
+        woodenTap(now + 0.13, 0.18, 760, 0.09);
+
+    } else if (type === "win") {
+        woodenTap(now, 0.22, 440, 0.09);
+        woodenTap(now + 0.14, 0.20, 560, 0.10);
+        woodenTap(now + 0.30, 0.24, 720, 0.14);
+
+    } else if (type === "draw") {
+        woodenTap(now, 0.20, 300, 0.10);
+        woodenTap(now + 0.15, 0.15, 250, 0.10);
+    }
+}
+
+function testSound() {
+    const previous = soundEnabled;
+    soundEnabled = true;
+    playSound("move");
+    soundEnabled = previous;
+}
+
+/* ================= BOARD DISPLAY ================= */
+
+function drawBoard() {
+    const boardElement = document.getElementById("board");
+    boardElement.innerHTML = "";
+
+    const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+    for (let rank = 8; rank >= 1; rank--) {
+        for (let file = 0; file < 8; file++) {
+
+            const squareName = files[file] + rank;
+            const square = document.createElement("div");
+
+            square.className =
+                "square " +
+                ((rank + file) % 2 === 0 ? "light" : "dark");
+
+            if (selectedSquare === squareName) {
+                square.classList.add("selected");
+            }
+
+            const piece = game.get(squareName);
+
+            const possible = legalMoves.filter(
+                move => move.to === squareName
+            );
+
+            if (possible.length > 0) {
+                square.classList.add(
+                    piece ? "capture-target" : "target"
+                );
+            }
+
+            if (file === 0) {
+                const rankLabel = document.createElement("span");
+                rankLabel.className = "coordinates rank";
+                rankLabel.textContent = rank;
+                square.appendChild(rankLabel);
+            }
+
+            if (rank === 1) {
+                const fileLabel = document.createElement("span");
+                fileLabel.className = "coordinates file";
+                fileLabel.textContent = files[file];
+                square.appendChild(fileLabel);
+            }
+
+            if (piece) {
+                const pieceElement = document.createElement("span");
+
+                pieceElement.className =
+                    "piece " +
+                    (piece.color === "w" ? "white-piece" : "black-piece");
+
+                pieceElement.textContent =
+                    pieces[piece.color][piece.type];
+
+                square.appendChild(pieceElement);
+            }
+
+            square.addEventListener("click", () => {
+                clickSquare(squareName);
+            });
+
+            boardElement.appendChild(square);
+        }
+    }
+
+    updateStatus();
+}
+
+/* ================= GAME STATUS ================= */
+
+function updateStatus() {
+    const status = document.getElementById("status");
+    const turnInfo = document.getElementById("turnInfo");
+    const thinkingInfo = document.getElementById("thinkingInfo");
+
+    if (game.in_checkmate()) {
+        const winner = game.turn() === "w" ? "Black" : "White";
+
+        status.textContent = "Checkmate! " + winner + " wins!";
+        turnInfo.textContent = "Game Over";
+        thinkingInfo.textContent = "Game finished";
+
+        if (!terminalSoundPlayed) {
+            playSound("win");
+            terminalSoundPlayed = true;
+        }
+
+    } else if (game.in_stalemate() || game.in_draw()) {
+        status.textContent = "Game drawn!";
+        turnInfo.textContent = "Game Over";
+        thinkingInfo.textContent = "Game finished";
+
+        if (!terminalSoundPlayed) {
+            playSound("draw");
+            terminalSoundPlayed = true;
+        }
+
+    } else {
+        const sideName = game.turn() === "w" ? "White" : "Black";
+
+        status.textContent =
+            sideName + " to move" +
+            (game.in_check() ? " — Check!" : "");
+
+        turnInfo.textContent = sideName + "'s turn";
+
+        thinkingInfo.textContent = botThinking
+            ? "Computer is thinking..."
+            : "Ready to play";
+    }
+
+    document.getElementById("eloDisplay").textContent =
+        "ELO: " + botElo;
+
+    document.getElementById("playerInfo").textContent =
+        gameMode === "bot"
+            ? (playerSide === "w"
+                ? "You: White | Computer: Black"
+                : "Computer: White | You: Black")
+            : "White vs Black";
+}
+
+/* ================= HUMAN MOVE SELECTION ================= */
+
+function clickSquare(squareName) {
+    if (game.game_over() || botThinking || pendingPromotion) return;
+
+    if (gameMode === "bot" && game.turn() !== playerSide) {
+        return;
+    }
+
+    const piece = game.get(squareName);
+
+    if (selectedSquare) {
+        const possible = legalMoves.filter(
+            move => move.to === squareName
+        );
+
+        if (possible.length > 0) {
+            if (possible[0].promotion) {
+                showPromotion(possible);
+                return;
+            }
+
+            makeHumanMove({
+                from: selectedSquare,
+                to: squareName
+            });
+
+            return;
+        }
+    }
+
+    if (piece && piece.color === game.turn()) {
+        selectedSquare = squareName;
+
+        legalMoves = game.moves({
+            square: squareName,
+            verbose: true
+        });
+    } else {
+        selectedSquare = null;
+        legalMoves = [];
+    }
+
+    drawBoard();
+}
+
+/* ================= PAWN PROMOTION ================= */
+
+function showPromotion(moves) {
+    pendingPromotion = moves;
+
+    const box = document.getElementById("promotionBox");
+    const choices = document.getElementById("promotionChoices");
+
+    box.style.display = "block";
+    choices.innerHTML = "";
+
+    moves.forEach(move => {
+        const button = document.createElement("button");
+
+        button.textContent = {
+            q: "Queen ♕",
+            r: "Rook ♖",
+            b: "Bishop ♗",
+            n: "Knight ♘"
+        }[move.promotion];
+
+        button.addEventListener("click", () => {
+            makeHumanMove({
+                from: move.from,
+                to: move.to,
+                promotion: move.promotion
+            });
+        });
+
+        choices.appendChild(button);
+    });
+}
+
+function hidePromotion() {
+    pendingPromotion = null;
+    document.getElementById("promotionBox").style.display = "none";
+}
+
+/* ================= HUMAN MOVE ================= */
+
+function makeHumanMove(move) {
+    if (game.game_over()) return;
+
+    try {
+        const result = game.move(move);
+        if (!result) return;
+
+        selectedSquare = null;
+        legalMoves = [];
+        hidePromotion();
+
+        terminalSoundPlayed = false;
+
+        playMoveSound(result);
+        drawBoard();
+
+        if (
+            gameMode === "bot" &&
+            !game.game_over() &&
+            game.turn() !== playerSide
+        ) {
+            scheduleBotMove();
+        }
+
+    } catch (error) {
+        console.error("Human move error:", error);
+    }
+}
+
+function playMoveSound(result) {
+    if (game.in_checkmate()) {
+        playSound("win");
+        terminalSoundPlayed = true;
+    } else if (game.in_draw() || game.in_stalemate()) {
+        playSound("draw");
+        terminalSoundPlayed = true;
+    } else if (game.in_check()) {
+        playSound("check");
+    } else if (result.captured) {
+        playSound("capture");
+    } else {
+        playSound("move");
+    }
+}
+
+/* ================= BOT EVALUATION ================= */
+
+function evaluateBoard() {
+    const values = {
+        p: 100,
+        n: 320,
+        b: 330,
+        r: 500,
+        q: 900,
+        k: 20000
+    };
+
+    let score = 0;
+
+    for (let rank = 1; rank <= 8; rank++) {
+        for (let file = 0; file < 8; file++) {
+            const square = "abcdefgh"[file] + rank;
+            const piece = game.get(square);
+
+            if (!piece) continue;
+
+            let value = values[piece.type];
+
+            if (piece.type !== "k") {
+                const centerDistance =
+                    Math.abs(3.5 - file) + Math.abs(4.5 - rank);
+
+                value += Math.max(0, 7 - centerDistance) * 2;
+            }
+
+            score += piece.color === "w" ? value : -value;
+        }
+    }
+
+    return score;
+}
+
+/* ================= MINIMAX SEARCH ================= */
+
+function minimax(depth, alpha, beta, ply) {
+    if (game.in_checkmate()) {
+        return game.turn() === "w"
+            ? -100000 + ply
+            : 100000 - ply;
+    }
+
+    if (game.in_draw() || game.in_stalemate()) {
+        return 0;
+    }
+
+    if (depth <= 0) {
+        return evaluateBoard();
+    }
+
+    const moves = game.moves();
+    const maximizing = game.turn() === "w";
+
+    if (maximizing) {
+        let best = -Infinity;
+
+        for (const move of moves) {
+            game.move(move);
+
+            const score = minimax(
+                depth - 1,
+                alpha,
+                beta,
+                ply + 1
+            );
+
+            game.undo();
+
+            best = Math.max(best, score);
+            alpha = Math.max(alpha, best);
+
+            if (beta <= alpha) break;
+        }
+
+        return best;
+
+    } else {
+        let best = Infinity;
+
+        for (const move of moves) {
+            game.move(move);
+
+            const score = minimax(
+                depth - 1,
+                alpha,
+                beta,
+                ply + 1
+            );
+
+            game.undo();
+
+            best = Math.min(best, score);
+            beta = Math.min(beta, best);
+
+            if (beta <= alpha) break;
+        }
+
+        return best;
+    }
+}
+
+/* ================= BOT MOVE CHOICE ================= */
+
+function chooseBotMove() {
+    const moves = game.moves();
+
+    if (!moves.length) return null;
+
+    if (difficulty === "easy") {
+        return moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    let depth = difficulty === "medium" ? 2 : 3;
+
+    if (botElo <= 900) depth = 1;
+    else if (botElo <= 1300) depth = Math.min(depth, 2);
+
+    const botColor = game.turn();
+    const scoredMoves = [];
+
+    for (const move of moves) {
+        game.move(move);
+
+        const score = minimax(
+            depth - 1,
+            -Infinity,
+            Infinity,
+            1
+        );
+
+        game.undo();
+
+        scoredMoves.push({ move, score });
+    }
+
+    scoredMoves.sort((a, b) =>
+        botColor === "w"
+            ? b.score - a.score
+            : a.score - b.score
+    );
+
+    let randomChance = 0.04;
+
+    if (difficulty === "medium") randomChance = 0.25;
+    if (difficulty === "easy") randomChance = 0.65;
+
+    if (botElo < 1000) randomChance += 0.25;
+    else if (botElo < 1500) randomChance += 0.12;
+
+    if (Math.random() < randomChance && scoredMoves.length > 1) {
+        const choices = scoredMoves.slice(
+            0,
+            Math.min(5, scoredMoves.length)
+        );
+
+        return choices[
+            Math.floor(Math.random() * choices.length)
+        ].move;
+    }
+
+    return scoredMoves[0].move;
+}
+
+/* ================= BOT TURN SYSTEM ================= */
+
+function scheduleBotMove() {
+    if (
+        gameMode !== "bot" ||
+        game.game_over() ||
+        game.turn() === playerSide ||
+        botThinking ||
+        botTimer !== null
+    ) {
+        return;
+    }
+
+    botThinking = true;
+    updateStatus();
+
+    botTimer = setTimeout(() => {
+        botTimer = null;
+
+        try {
+            if (
+                gameMode !== "bot" ||
+                game.game_over() ||
+                game.turn() === playerSide
+            ) {
+                return;
+            }
+
+            const move = chooseBotMove();
+
+            if (!move) return;
+
+            const result = game.move(move);
+
+            if (!result) return;
+
+            selectedSquare = null;
+            legalMoves = [];
+            terminalSoundPlayed = false;
+
+            playMoveSound(result);
+            drawBoard();
+
+        } catch (error) {
+            console.error("Bot move error:", error);
+
+        } finally {
+            botThinking = false;
+            updateStatus();
+        }
+
+    }, 350);
+}
+
+/* ================= UNDO ================= */
+
+function cancelBotTurn() {
+    if (botTimer !== null) {
+        clearTimeout(botTimer);
+        botTimer = null;
+    }
+
+    botThinking = false;
+}
+
+function undoMove() {
+    cancelBotTurn();
+
+    if (game.history().length === 0) return;
+
+    game.undo();
+
+    if (
+        gameMode === "bot" &&
+        game.history().length > 0 &&
+        game.turn() !== playerSide
+    ) {
+        game.undo();
+    }
+
+    selectedSquare = null;
+    legalMoves = [];
+    hidePromotion();
+    terminalSoundPlayed = false;
+
+    drawBoard();
+
+    if (
+        gameMode === "bot" &&
+        !game.game_over() &&
+        game.turn() !== playerSide
+    ) {
+        scheduleBotMove();
+    }
+}
+
+/* ================= RESTART ================= */
+
+function restartGame() {
+    cancelBotTurn();
+
+    game.reset();
+
+    selectedSquare = null;
+    legalMoves = [];
+    hidePromotion();
+
+    terminalSoundPlayed = false;
+
+    drawBoard();
+
+    if (gameMode === "bot" && playerSide === "b") {
+        scheduleBotMove();
+    }
+}
+
+/* ================= INITIALISE ================= */
+
+updateSettingControls();
+drawBoard();
+
+</script>
+
+</body>
+</html> 
